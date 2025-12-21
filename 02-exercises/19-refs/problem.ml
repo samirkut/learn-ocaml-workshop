@@ -18,7 +18,16 @@ let () =
    let's iterate over the list and explicitly maintain refs of the minimum and
    maximum values seen so far instead. *)
 let min_and_max lst =
-  failwith "For you to implement"
+  match lst with
+  | [] -> failwith "Empty list"
+  | hd :: tl ->
+    let min_ref = ref hd in
+    let max_ref = ref hd in
+    List.iter tl ~f:(fun x ->
+      if !min_ref > x then min_ref := x;
+      if !max_ref < x then max_ref := x      
+    ) ;
+    ( !min_ref, !max_ref )
 
 (* By the way, can you guess how a [ref] is implemented under the hood? 
 
