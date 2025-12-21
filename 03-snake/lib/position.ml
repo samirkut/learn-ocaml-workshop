@@ -4,4 +4,4 @@ type t =
   { col : int
   ; row : int
   }
-[@@deriving compare, sexp]
+[@@deriving compare, equal, sexp]

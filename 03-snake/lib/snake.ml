@@ -13,11 +13,14 @@ type t =
   }
 [@@deriving sexp_of]
 
-(* TODO: Implement [create].
-
-   Note that at the beginning of the game, the snake will not need to grow at all, so
+(* Note that at the beginning of the game, the snake will not need to grow at all, so
    [extensions_remaining] should be initialized to 0. *)
-let create ~length = failwith "For you to implement"
+let create ~length = 
+   let rec init_locations n acc = 
+      if n <= 0 then acc
+      else init_locations (n-1) ({ Position.row = 0; col = n - 1} :: acc)
+   in
+   { direction = Direction.Right; extensions_remaining = 0; locations = List.rev (init_locations length []) }
 
 (* TODO: Implement [grow_over_next_steps].
 
@@ -27,14 +30,14 @@ let create ~length = failwith "For you to implement"
    should grow the snake one block for the next [by_how_much] squares. *)
 let grow_over_next_steps t by_how_much = t
 
-(* TODO: Implement [locations]. *)
-let locations t = failwith "For you to implement"
+let locations t = t.locations
 
-(* TODO: Implement [head_location]. *)
-let head_location t = { Position.row = 0; col = 0 }
+let head_location t =
+   match t.locations with
+   | [] -> failwith "Empty snake"
+   | hd :: _ -> hd
 
-(* TODO: Implement [set_direction]. *)
-let set_direction t direction = t
+let set_direction t direction = { t with direction }
 
 (* TODO: Implement [step].
 
