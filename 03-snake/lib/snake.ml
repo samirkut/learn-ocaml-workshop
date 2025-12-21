@@ -22,13 +22,9 @@ let create ~length =
    in
    { direction = Direction.Right; extensions_remaining = 0; locations = List.rev (init_locations length []) }
 
-(* TODO: Implement [grow_over_next_steps].
-
-   Read over the documentation of this function in the mli.
-
-   Notice that this function should not actually grow the snake, but only record that we
+(* Notice that this function should not actually grow the snake, but only record that we
    should grow the snake one block for the next [by_how_much] squares. *)
-let grow_over_next_steps t by_how_much = t
+let grow_over_next_steps t by_how_much = { t with extensions_remaining = t.extensions_remaining + by_how_much }
 
 let locations t = t.locations
 
