@@ -35,11 +35,25 @@ let head_location t =
 
 let set_direction t direction = { t with direction }
 
-(* TODO: Implement [step].
+let has_duplicates (list: Position.t list) : bool =
+  let sorted = List.sort_and_group list ~compare:Position.compare in
+  List.exists sorted ~f:(fun group -> List.length group > 1)
 
-   Read over the documentation of this function in the mli.
+let trim_list_exn lst =
+   List.rev lst |> List.tl_exn |> List.rev
 
-   [step] should:
+(* [step] should:
    - move the snake forward one block, growing it and updating [t.locations] if necessary
    - check for self collisions *)
-let step t = Some t
+let step t = 
+   let new_head = Direction.next_position t.direction (head_location t) in
+   let new_locations = if t.extensions_remaining > 0 then
+      new_head :: t.locations
+   else
+      new_head :: (trim_list_exn t.locations)
+   in
+   let new_extensions = max 0 (t.extensions_remaining - 1) in
+   if has_duplicates new_locations then
+      None
+   else
+      Some { t with locations = new_locations; extensions_remaining = new_extensions }

@@ -10,13 +10,10 @@ type t =
   }
 [@@deriving sexp_of]
 
-(* TODO: Implement [in_bounds]. *)
 let in_bounds (t:t) (position:Position.t) : bool = 
   position.row >=0 && position.row < t.height && position.col >=0 && position.col < t.width
 
-(* TODO: Implement [create].
-
-   Make sure that the game returned by [create] is in a valid state. In particular, we
+(* Make sure that the game returned by [create] is in a valid state. In particular, we
    should fail with the message "unable to create initial apple" if [Apple.create] is
    unsuccessful, and "unable to create initial snake" if the initial snake is invalid
    (i.e. goes off the board). *)
@@ -57,8 +54,23 @@ let set_direction t direction =
    - if necessary:
      -- consume apple
      -- if apple cannot be regenerated, win game; otherwise, grow the snake *)
-let step t = ()
-
+let step t = 
+  match Snake.step t.snake with
+  | None -> t.game_state <- Game_state.Game_over "Self collision"
+  | Some new_snake ->
+    t.snake <- new_snake;
+    let new_head = Snake.head_location new_snake in
+    if not (in_bounds t new_head) then (
+      t.game_state <- Game_state.Game_over "Wall collision"
+    ) else if Position.equal new_head (Apple.location t.apple) then
+      begin
+        match Apple.create ~height:t.height ~width:t.width ~invalid_locations:(Snake.locations t.snake) with
+        | None -> t.game_state <- Game_state.Win
+        | Some new_apple ->
+          t.snake <- Snake.grow_over_next_steps new_snake t.amount_to_grow;
+          t.apple <- new_apple
+      end
+    
 module For_testing = struct
   let create_apple_force_location_exn ~height ~width ~location =
     let invalid_locations =
