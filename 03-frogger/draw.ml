@@ -27,14 +27,14 @@ module Image_impl = struct
   (* If we were using a concurrency library like [Async] or [Lwt], we would want
      to make [width] and [height] members of the record. But they can only be
      read after the image has loaded. *)
-  let width  t = jsoptdef_value_exn (t.image_element##.naturalWidth )
-  let height t = jsoptdef_value_exn (t.image_element##.naturalHeight)
+  let width  t = (t.image_element##.naturalWidth )
+  let height t = (t.image_element##.naturalHeight)
 
   let draw (screen : Screen.t) t x y img_width img_height =
-    let f = Int.to_float in
+    let f = Fn.compose Js.float Int.to_float in
     screen.context##drawImage_full
       t.image_element
-      0. 0.
+      (Js.float 0.) (Js.float 0.)
       (width t |> f) (height t |> f)
       x y
       (f img_width) (f img_height)

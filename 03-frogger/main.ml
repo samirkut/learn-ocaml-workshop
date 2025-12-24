@@ -7,7 +7,7 @@ open Draw
 
 let draw_background screen (_config : Config.t) (wad : Wad.t) =
   Image_impl.draw screen wad.background
-    0. 0.
+    (Js.float 0.) (Js.float 0.)
     screen.width screen.height
 ;;
 
@@ -53,7 +53,7 @@ let render
         Image_impl.draw
           screen
           (Wad.lookup_image wad image_cur)
-          x y
+          (Js.float x) (Js.float y)
           m m)
 ;;
 
@@ -181,7 +181,7 @@ let init_event_handlers
           else
             { !scaffold_state with interpolation_alpha = new_interpolation_alpha }
       ))
-      config.render_interval_ms
+      (Js.float config.render_interval_ms)
   in
   Html.window##.onkeydown := (Dom.handler (fun key_event ->
       let new_scaffold_state cur_scaffold_state = 
