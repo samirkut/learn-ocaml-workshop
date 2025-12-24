@@ -31,47 +31,78 @@ let new_moving_piece t =
   t.moving_piece_row <- t.height
 ;;
 
-let can_move t ~row ~col =
-  (* TODO: Check if moving the [moving_piece] so that the bottom left
+let can_move t ~(row:int) ~(col:int) =
+  (* Check if moving the [moving_piece] so that the bottom left
      corner is at [row] [col] will cause the board to be invalid
      either because the piece will collide with a filled-in square on
      the board or because it runs off the board *)
-  ignore row;
-  ignore col;
-  ignore t;
-  false
+  if row < 0 || col < 0 || col >= t.width-1 then
+    false
+  else
+    let coords = Moving_piece.coords ~bottom_left:{ Point.row; col } in
+    List.fold coords ~init:true ~f:(fun can_move point ->
+        if point.Point.row >= t.height
+        then can_move
+        else Board.is_empty t.board point && can_move)
+    (* begin
+      let bottom_left = Board.get t.board { Point.row; col } in
+      let bottom_right = Board.get t.board { Point.row; col = col + 1 } in
+      match bottom_left, bottom_right with
+      | None, None -> true
+      | _ -> false
+    end *)
 ;;
 
 let move_left t =
-  (* TODO: Move the active piece left one square *)
-  ignore t
+  (* Move the active piece left one square *)
+  if can_move t ~row:t.moving_piece_row ~col:(t.moving_piece_col - 1)
+  then
+    t.moving_piece_col <- t.moving_piece_col - 1
 ;;
 
 let move_right t =
-  (* TODO: Move the active piece right one square *)
-  ignore t
+  (* Move the active piece right one square *)
+  if can_move t ~row:t.moving_piece_row ~col:(t.moving_piece_col + 1)
+  then
+    t.moving_piece_col <- t.moving_piece_col + 1
+  else
+    ignore t
 ;;
 
 let rotate_right t = t.moving_piece <- Moving_piece.rotate_right t.moving_piece
 let rotate_left t = t.moving_piece <- Moving_piece.rotate_left t.moving_piece
 
 let drop t =
-  (* TODO: drop the active piece all the way to the bottom and add it to the
+  (* drop the active piece all the way to the bottom and add it to the
      board. Make sure to generate a new moving piece.
 
      Note: Depending on your implementation, you might need to check if the game
      is over here.  *)
-  ignore t
+  if not (Board.add_piece_and_apply_gravity
+      t.board
+      ~moving_piece:t.moving_piece
+      ~col:t.moving_piece_col) then
+    t.game_over := true
+  else
+    new_moving_piece t
 ;;
 
 let tick t =
-  (* TODO: handle a single clock tick. The moving piece should try to move down
+  (* handle a single clock tick. The moving piece should try to move down
      one square. If it can't, we should try to add it to the board.
 
      Note: We want to guarantee that the board is in a valid state at the end of
      [tick]. Depending on your implementation, you might need to check if the
      game is over here. *)
-  ignore t
+  if can_move t ~row:(t.moving_piece_row - 1) ~col:t.moving_piece_col then
+    t.moving_piece_row <- t.moving_piece_row - 1
+  else if not (Board.add_piece_and_apply_gravity
+      t.board
+      ~moving_piece:t.moving_piece
+      ~col:t.moving_piece_col) then
+    t.game_over := true
+  else
+    new_moving_piece t
 ;;
 
 (* Tests *)
