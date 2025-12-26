@@ -126,7 +126,7 @@ let run user_input tty_text stdin =
   let t = create () in
   let last_rendered : (string option * (string list)) ref = ref (None, []) in
   Render.every
-    ~how_often_to_render:(Time.Span.of_sec 10.)
+    ~how_often_to_render:(Time_float.Span.of_sec 10.)
     ~render:(fun () ->
       if (
         [%compare.equal:string option * string list]

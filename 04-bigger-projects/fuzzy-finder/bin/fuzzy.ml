@@ -1,6 +1,9 @@
 open Core
 open Async
 
+(* temporarily until we fix t.todo *)
+[@@@warning "-unused-field"]
+
 type t = {
   (* TODO: Fill me in *)
   todo : unit
@@ -15,7 +18,7 @@ let run user_input tty_text stdin =
   let () = stdin      |> (ignore : Reader.t -> unit) in
   let () = user_input |> (ignore : Tty_text.User_input.t Pipe.Reader.t -> unit) in
   Render.every
-    ~how_often_to_render:(Time.Span.of_sec 0.1)
+    ~how_often_to_render:(Time_float.Span.of_sec 0.1)
     ~render:(fun () ->
       (* TODO: Determine when rendering actually needs to occur, and call render. *)
       Deferred.unit
@@ -27,7 +30,7 @@ let run user_input tty_text stdin =
 ;;
 
 let () =
-  Command.run @@
+  Command_unix.run @@
   let open Command.Let_syntax in
   Command.async ~summary:"Custom fzf" [%map_open
     let () = return () in
