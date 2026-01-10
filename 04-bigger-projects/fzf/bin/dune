@@ -1,0 +1,10 @@
+(executables
+ (modes byte exe)
+ (names fzf)
+ (libraries core async notty_async notty str)
+ (preprocess
+  (pps ppx_jane)))
+
+(alias
+ (name DEFAULT)
+ (deps fzf.exe))

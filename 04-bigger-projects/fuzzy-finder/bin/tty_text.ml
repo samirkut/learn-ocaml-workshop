@@ -144,9 +144,9 @@ let with_rendering f =
       Process.run_exn ()
         ~prog:"stty"
         (* NOTE: for people on Mac OS X, use ~args:[ "-f"; "/dev/tty"; "size" ] *)
-        ~args:[ "size"
-              ; "-F"
+        ~args:[ "-f"
               ; "/dev/tty"
+              ; "size"
               ]
     in
     match

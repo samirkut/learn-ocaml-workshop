@@ -1,0 +1,1 @@
+(** A command-line tool for filtering and selecting lines from standard input. *)
