@@ -1,0 +1,33 @@
+syntax = "proto3";
+package mypackage;
+
+import "google/protobuf/timestamp.proto";
+
+// The broker service definition.
+service Broker {
+  // Sends a message to the broker
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse) {}
+  // subscribe to a topic
+  rpc Subscribe(SubscribeRequest) returns (stream Message) {}
+}
+
+message Message {
+  repeated string           tags      = 1;
+  string                    payload   = 2;
+  google.protobuf.Timestamp timestamp = 3;
+}
+
+message SendMessageRequest {
+  string  topic   = 1;
+  Message message = 2;
+}
+
+message SendMessageResponse {
+  bool   success = 1;
+  string data    = 2;
+}
+
+message SubscribeRequest {
+  string          topic       = 1;
+  repeated string filter_tags = 2;
+}

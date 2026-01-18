@@ -1,0 +1,18 @@
+(executables
+ (modes byte exe)
+ (names client)
+ (libraries 
+  grpc
+  grpc-lwt
+  ocaml-protoc-plugin
+  core 
+  lwt
+  lwt.unix 
+  h2-lwt-unix
+  proto)
+ (preprocess
+  (pps ppx_jane)))
+
+(alias
+ (name DEFAULT)
+ (deps client.exe))

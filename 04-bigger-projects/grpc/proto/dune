@@ -1,0 +1,15 @@
+(library
+ (name proto)
+ (libraries 
+  ocaml-protoc-plugin))
+
+(rule
+ (deps
+  (:proto service.proto google/protobuf/timestamp.proto))
+ (targets timestamp.ml service.ml)
+ (action
+  (run
+   protoc
+   -I .
+   "--ocaml_out=annot=[@@deriving show { with_path = false }]:."
+   %{proto})))

@@ -1,0 +1,17 @@
+(executables
+ (modes byte exe)
+ (names server client)
+ (libraries 
+  grpc
+  grpc-async
+  ocaml-protoc-plugin
+  core 
+  async 
+  h2-async
+  proto)
+ (preprocess
+  (pps ppx_jane)))
+
+(alias
+ (name DEFAULT)
+ (deps server.exe client.exe))
