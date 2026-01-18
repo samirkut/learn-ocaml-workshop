@@ -1,9 +1,38 @@
 open! Core
 open Async
 
+let unary ~handler ~encoded_request write_body read_body =
+  let payload = Grpc.Message.make encoded_request in
+  H2.Body.Writer.write_string write_body payload;
+  H2.Body.Writer.close write_body;
+  let%bind read_body = read_body in
+  let request_buffer = Grpc.Buffer.v () in
+  let on_eof () = () in
+  let rec on_read buffer ~off ~len =
+    Grpc.Buffer.copy_from_bigstringaf ~src_off:off ~src:buffer
+      ~dst:request_buffer ~length:len;
+    H2.Body.Reader.schedule_read read_body ~on_read ~on_eof
+  in
+  H2.Body.Reader.schedule_read read_body ~on_read ~on_eof;
+  (* this line is added to get rid of the race condition when calling between ocaml service+client *)
+  let%bind () = Clock.after (Time_float.Span.of_sec 0.) in
+  handler (Grpc.Message.extract request_buffer)
+
+
 let main host port = 
-  printf "Connecting to gRPC server at %s:%d\n" host port;
-  let%bind connection = Common.create_client_connection ~host ~port in
+  let socket = Unix.Socket.create Unix.Socket.Type.tcp in
+  let%bind addresses = Unix.Addr_info.get ~host ~service:(Int.to_string port) 
+      [Unix.Addr_info.AI_FAMILY Unix.PF_INET] in
+  let first_address = List.hd_exn addresses in
+  let address =
+    match first_address.Unix.Addr_info.ai_addr with
+    | Unix.ADDR_INET (inet_addr, port) -> `Inet (inet_addr, port)
+    | _ -> failwithf "No addresses found for %s:%d" host port ()
+  in
+  let%bind socket = Unix.Socket.connect socket address in
+  let error_handler _ = printf "gRPC client error\n" in
+  let%bind connection = H2_async.Client.create_connection ~error_handler socket in
+  (* printf "Connecting to gRPC server at %s:%d\n" host port; *)
   let open Ocaml_protoc_plugin in
   let open Proto.Service in
   let open Proto.Timestamp in
@@ -18,9 +47,9 @@ let main host port =
     ~rpc:"SendMessage" 
     ~do_request:(H2_async.Client.request connection ~error_handler:ignore)
     ~handler:
-      (Grpc_async.Client.Rpc.unary 
+      (unary 
         ~encoded_request
-        ~handler:
+        ~handler: 
           (function
           | None -> return (Mypackage.SendMessageResponse.make ~success:false ~data:"------" ())
           | Some response -> 
