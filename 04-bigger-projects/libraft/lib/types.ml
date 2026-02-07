@@ -85,6 +85,15 @@ module RaftLog = struct
   let update_role role =
     let st = !state in
     state := { st with role }
+  
+  let reset_followers () =
+    let st = !state in
+    state := { st with followers = [] }
+  
+  let add_follower srv_id = 
+    let st = !state in
+    let follower = { server_id = srv_id; next_index = 0; match_index = 0 } in
+    state := { st with followers = follower :: st.followers }
 
   let is_leader () = is_leader !state.role
 end

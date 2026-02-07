@@ -32,11 +32,11 @@ let handle_append_entries () (req : append_entries_request) :
   return (AppendResponse {term=0; success=true}) *)
     return fail_response
 
-let send_append_msg address msg =
+let send_msg address rpc msg =
   let host, port = Common.host_port_pair address in
   Common.with_rpc_conn ~host ~port (fun conn ->
-      Log.Global.info "Sending append message to %s" address;
-      Rpc.Rpc.dispatch_exn raft_append_rpc conn msg)
+      Log.Global.info "Sending message to %s" address;
+      Rpc.Rpc.dispatch_exn rpc conn msg)
 
 let check_state (cfg : Types.config) =
   Log.Global.info "periodic task run";
@@ -46,26 +46,26 @@ let check_state (cfg : Types.config) =
     Time_float.Span.to_sec (Time_float.to_span_since_epoch (Time_float.now ()))
   in
   let min_heartbeat = now -. cfg.heartbeat_interval in
-  let heartbeat_buffer = 2.0 in
+  let heartbeat_buffer = 1.0 +. (Random.float 5.0) in
   match st.role with
   | Leader ->
       Log.Global.info "leader...";
       if Float.(st.last_heartbeat < min_heartbeat) then
         Log.Global.info "need to send heartbeat...";
       let send_tasks =
+        let msg =
+          {
+            term = st.current_term;
+            leader_id = cfg.server_id;
+            prev_log_index = st.commit_index;
+            prev_log_term = st.current_term;
+            entries = [];
+            leader_commit = st.commit_index;
+          }
+        in
         List.map cfg.servers ~f:(fun server ->
             if server.server_id <> cfg.server_id then
-              let msg =
-                {
-                  term = st.current_term;
-                  leader_id = cfg.server_id;
-                  prev_log_index = st.commit_index;
-                  prev_log_term = st.current_term;
-                  entries = [];
-                  leader_commit = st.commit_index;
-                }
-              in
-              send_append_msg server.address msg >>| fun _resp -> ()
+              send_msg server.address raft_append_rpc msg >>| fun _resp -> ()
             else Deferred.unit)
       in
       Deferred.all_unit send_tasks >>| fun () ->
@@ -76,12 +76,45 @@ let check_state (cfg : Types.config) =
       if Float.(st.last_heartbeat < min_heartbeat - heartbeat_buffer) then begin
         Log.Global.info
           "no heartbeat received in time, converting to candidate.";
-        Types.RaftLog.update_role Types.Candidate
-      end;
-      Deferred.unit
+        Types.RaftLog.reset_followers ();
+        Types.RaftLog.update_voted_for (Some cfg.server_id);
+        Types.RaftLog.update_role Types.Candidate;
+        let msg =
+          {
+            term = st.current_term + 1;
+            candidate_id = cfg.server_id;
+            last_log_index = st.commit_index;
+            last_log_term = st.current_term;
+          }
+        in
+        let tasks =
+          List.map cfg.servers ~f:(fun server ->
+              if server.server_id <> cfg.server_id then 
+              begin
+                send_msg server.address raft_vote_rpc msg >>| fun resp ->
+                if resp.vote_granted then
+                  Types.RaftLog.add_follower server.server_id
+                else ()
+              end
+              else Deferred.unit)
+        in
+        let%map _ = Deferred.all_unit tasks in
+        Log.Global.info "vote requests completed. %d votes received" (List.length st.followers);
+        if List.length st.followers + 1 > (List.length cfg.servers / 2) then (
+          Log.Global.info "won the election, becoming leader";
+          Types.RaftLog.update_role Types.Leader;
+          Types.RaftLog.update_term (st.current_term + 1)
+        )
+        else (
+          Log.Global.info "did not win the election, remaining candidate";
+          Types.RaftLog.update_role Types.Follower;
+        );
+        Types.RaftLog.update_heartbeat now
+      end
+      else Deferred.unit
   | Candidate ->
-      Log.Global.info "candidate...";
-      Deferred.unit
+      Log.Global.info "candidate. this should never happen...";
+      failwith "candidate state not handled"
 
 let start ?(env = ()) ?(stop = Deferred.never ()) ~(cfg : Types.config) () =
   Log.Global.info "Launching periodic task";
