@@ -1,0 +1,10 @@
+(executables
+ (modes exe)
+ (names server client)
+ (libraries core async lib)
+ (preprocess
+  (pps ppx_jane)))
+
+(alias
+ (name DEFAULT)
+ (deps server.exe client.exe))

@@ -1,0 +1,10 @@
+(
+    (server_id 1)
+    (raft_port 8881)
+    (http_port 8081)
+    (heartbeat_interval 5.0)
+    (servers 
+    (((server_id 1) (address localhost:8881))
+    ((server_id 2) (address localhost:8882))
+    ((server_id 3) (address localhost:8883))))
+)

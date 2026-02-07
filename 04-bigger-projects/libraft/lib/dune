@@ -1,0 +1,18 @@
+(library
+ (name lib)
+ (libraries 
+  core 
+  async 
+  cohttp-async 
+  yojson 
+  ppx_deriving_yojson.runtime
+  ppx_embed_file)
+ (preprocessor_deps
+  english-nouns.txt
+  english-adjectives.txt)
+ (preprocess
+  (pps 
+    ppx_jane 
+    ppx_deriving.show 
+    ppx_deriving_yojson
+    ppx_embed_file)))
